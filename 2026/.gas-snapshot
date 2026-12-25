@@ -1,0 +1,4 @@
+Boundaries:testGrantTerms() (gas: 26991)
+Suite:invariantAccounting() (runs: 64, calls: 2048, reverts: 1730)
+Suite:testFuzzBurn(uint96) (runs: 1000, μ: 91808, ~: 91745)
+Suite:testWorkflow() (gas: 787386)
