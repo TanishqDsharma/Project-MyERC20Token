@@ -1,0 +1,3 @@
+Suite:invariantAccounting() (runs: 64, calls: 2048, reverts: 1730)
+Suite:testFuzzBurn(uint96) (runs: 1000, Î¼: 91808, ~: 91745)
+Suite:testWorkflow() (gas: 787386)
