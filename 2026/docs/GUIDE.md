@@ -1,4 +1,10 @@
-# Local walkthrough
+# Roles and checkpoints
+
+The deployer receives DEFAULT_ADMIN_ROLE and ISSUER. Use grantRole to appoint another issuer. Revoke the deployment account after transferring administration. The cap applies to both wallet balances and liquid balances. It limits live supply, so a burn permits fresh issuance.
+
+Delegate before taking a governance snapshot. Permit changes allowance through a signed approval and a nonce. It does not activate voting. A wallet releases ERC-20 funds by token address. Release can be triggered by anyone and pays the current wallet owner.
+
+## Local walkthrough
 
 Deploy.run initializes the contracts. LocalDemo.run also performs the interactions below. The broadcast sender owns the initial balances and roles. Amounts use base units unless scaled by ether.
 
@@ -9,26 +15,58 @@ Deploy.run initializes the contracts. LocalDemo.run also performs the interactio
         token.delegate(actor);
         token.burn(1 ether);
         VestingWallet wallet = token.vest(actor, 20 ether, 100);
-        
+
 ~~~
 
-## Interface notes
+## Contract reference
 
-@notice The issuer creates liquid grants or deposits newly issued tokens in a linear VestingWallet. Burning restores issuance capacity. Delegation activates checkpoint voting independently of vesting.
-contract GrantToken is ERC20Votes, ERC20Permit, ERC20Burnable, AccessControl {
-@notice Issue circulating units within the shared supply limit.
+### `issue`
 
-- function issue(address to, uint256 amount) external onlyRole(ISSUER) {
-@notice Lock a grant for linear release starting now. Ownership of the wallet is transferable.
+Issue circulating units within the shared supply limit.
 
-- function vest(address to, uint256 amount, uint64 duration)
+~~~solidity
+function issue(address to, uint256 amount) external onlyRole(ISSUER)
+~~~
 
-- function _maxSupply() internal pure override returns (uint256) {
+### `vest`
 
-- function _update(address from, address to, uint256 value) internal override(ERC20, ERC20Votes) {
+Lock a grant for linear release starting now. Ownership of the wallet is transferable.
 
-- function nonces(address account) public view override(ERC20Permit, Nonces) returns (uint256) {
+~~~solidity
+function vest(address to, uint256 amount, uint64 duration)
+        external
+        onlyRole(ISSUER)
+        returns (VestingWallet wallet)
+~~~
 
-## Reproduce measurements
+## Reproduce verification
 
-Run forge snapshot to refresh .gas-snapshot. Compare numbers only with the same compiler, optimizer and test inputs. Use forge test -vvvv for per-call event and balance traces.
+Use `forge test --match-contract Boundaries -vvvv` for edge cases and `forge test --match-contract Suite` for the complete workflow, fuzz cases and invariants. Run `forge coverage` and inspect the row for `src/GrantToken.sol`. The combined total also includes dependency code. A passing invariant only checks the property written in the test over the generated calls.
+
+Local verification used Forge 1.3.5 and Solidity 0.8.30 with the Cancun EVM and 200 optimizer runs. The configuration targets Solidity 0.8.39. Regenerate gas measurements with `forge snapshot` when changing the compiler.
+
+## Continuous integration configuration
+
+The following workflow is provided for review. It is inactive until installed at `.github/workflows/portfolio.yml` in the repository root.
+
+~~~yaml
+name: Portfolio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.11.0
+      - run: |
+          if [ -d 2026 ]; then cd 2026; fi
+          make deps check demo
+          forge test --gas-report
+          forge coverage
+~~~
